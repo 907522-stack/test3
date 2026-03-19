@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillCorner — Analisi Fisica Serie A</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ata: #1A56DB;
+    --ata-light: #EBF5FF;
+    --tor: #C81E1E;
+    --tor-light: #FDF2F2;
+    --league: #6B7280;
+    --bg: #F8F7F4;
+    --surface: #FFFFFF;
+    --border: #E5E3DC;
+    --text: #1A1916;
+    --muted: #6B6860;
+    --accent: #0E4C96;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--text);
+    color: #F8F7F4;
+    padding: 48px 48px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 50%;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 180px; height: 180px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 50%;
+  }
+  .header-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .header h1 {
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .header h1 span.ata { color: #60A5FA; }
+  .header h1 span.tor { color: #FCA5A5; }
+  .header-sub {
+    font-size: 15px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 300;
+    max-width: 520px;
+  }
+  .header-badges {
+    display: flex;
+    gap: 10px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 5px 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 2px;
+    color: rgba(255,255,255,0.55);
+    text-transform: uppercase;
+  }
+
+  /* LAYOUT */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 32px 60px; }
+
+  /* SECTION */
+  .section { margin-top: 48px; }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .section-title {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .section-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    max-width: 600px;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 48px 0 0;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+  }
+
+  /* METRIC CARDS */
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .metric-card .m-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .metric-card .m-ata {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ata);
+  }
+  .metric-card .m-tor {
+    font-size: 14px;
+    color: var(--tor);
+    margin-top: 2px;
+    font-weight: 500;
+  }
+  .metric-card .m-league {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    gap: 20px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 7px; }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    width: fit-content;
+    margin-bottom: 20px;
+  }
+  .tab {
+    padding: 8px 18px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .tab:last-child { border-right: none; }
+  .tab.active {
+    background: var(--text);
+    color: #F8F7F4;
+  }
+  .tab:hover:not(.active) { background: var(--bg); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* CHARTS */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* RANKING TABLE */
+  .rank-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rank-table th {
+    text-align: left;
+    color: var(--muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 400;
+  }
+  .rank-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .rank-table tr:last-child td { border-bottom: none; }
+  .rank-table tr.row-ata td { background: rgba(26,86,219,0.04); }
+  .rank-table tr.row-tor td { background: rgba(200,30,30,0.04); }
+  .rbadge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .r-top { background: #D1FAE5; color: #065F46; }
+  .r-mid { background: #F3F4F6; color: #374151; }
+  .r-bot { background: #FEE2E2; color: #991B1B; }
+
+  /* INSIGHTS */
+  .insight-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .insight-card .ic-corr {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .insight-card .ic-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .insight-card .ic-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .c-strong { color: #1A56DB; }
+  .c-mid { color: #059669; }
+  .c-neg { color: #C81E1E; }
+
+  /* HEATMAP */
+  #heatmapCanvas { max-width: 100%; display: block; margin: 0 auto; }
+
+  /* SELECT */
+  .metric-sel {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    margin-bottom: 16px;
+    width: 100%;
+    max-width: 340px;
+    cursor: pointer;
+  }
+
+  /* GRID 2 cols */
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 60px;
+    padding: 24px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .footer-left { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+  .footer-right { font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 700px) {
+    .header { padding: 32px 20px; }
+    .container { padding: 0 16px 48px; }
+    .metric-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .insight-grid { grid-template-columns: 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+    .header h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-meta">SkillCorner · Serie A · Analisi Fisica</div>
+  <h1><span class="ata">Atalanta</span> &amp; <span class="tor">Torino</span><br>vs Serie A</h1>
+  <p class="header-sub">Metriche fisiche P90 — correlazioni, ranking e posizionamento nel campionato</p>
+  <div class="header-badges">
+    <div class="badge">20 squadre</div>
+    <div class="badge">13 metriche P90</div>
+    <div class="badge">Fonte: SkillCorner</div>
+    <div class="badge">Correlazione Pearson</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SUMMARY CARDS -->
+  <div class="section">
+    <div class="section-label">Overview</div>
+    <div class="section-title">Metriche chiave P90</div>
+    <div class="section-desc">Atalanta (blu) vs Torino (rosso) vs media Serie A</div>
+    <div class="metric-row" id="metricCards"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- RADAR -->
+  <div class="section">
+    <div class="section-label">Profilo fisico</div>
+    <div class="section-title">Deviazioni dalla media Serie A</div>
+    <div class="section-desc">Z-score per metrica. 0 = media campionato. L'Atalanta domina su volume e intensità continua; il Torino è sotto media su quasi tutto tranne lo sprint puro.</div>
+    <div class="card">
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--ata);"></div>Atalanta</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--tor);"></div>Torino</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#D1D5DB; border-radius:50%;"></div>Media Serie A = 0</div>
+      </div>
+      <div class="chart-wrap" style="height:420px;">
+        <canvas id="radarChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- RANKING -->
+  <div class="section">
+    <div class="section-label">Classifica</div>
+    <div class="section-title">Posizione per metrica su 20 squadre</div>
+    <div class="section-desc">Verde = top 5 · Grigio = fascia media · Rosso = bottom 5</div>
+    <div class="card">
+      <table class="rank-table">
+        <thead>
+          <tr>
+            <th>Metrica</th>
+            <th>Atalanta</th>
+            <th>Torino</th>
+            <th>Valore ATA</th>
+            <th>Valore TOR</th>
+            <th>Media Lega</th>
+            <th>1° posto</th>
+          </tr>
+        </thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- CONFRONTO BARRE -->
+  <div class="section">
+    <div class="section-label">Distribuzione squadre</div>
+    <div class="section-title">Confronto tutte le 20 squadre</div>
+    <div class="section-desc">Seleziona una metrica per vedere il ranking completo della Serie A.</div>
+    <select class="metric-sel" id="metricSel" onchange="updateBars()"></select>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--ata);"></div>Atalanta</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--tor);"></div>Torino</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#9CA3AF;"></div>Resto Serie A</div>
+    </div>
+    <div class="card" style="padding: 20px 20px 10px;">
+      <div class="chart-wrap" style="height:520px;">
+        <canvas id="barsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- CORRELAZIONI -->
+  <div class="section">
+    <div class="section-label">Correlazioni (Atalanta + Torino)</div>
+    <div class="section-title">Matrice di correlazione di Pearson</div>
+    <div class="section-desc">Calcolata sui giocatori di Atalanta e Torino. Evidenzia le strutture fisiche interne al roster delle due squadre.</div>
+    <div class="grid2">
+      <div class="card" style="padding:16px;">
+        <canvas id="heatmapCanvas" width="520" height="520"></canvas>
+      </div>
+      <div>
+        <div class="insight-grid" id="insightGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- GLOSSARIO -->
+  <div class="section">
+    <div class="section-label">Glossario</div>
+    <div class="section-title">Definizioni metriche SkillCorner</div>
+    <div class="card">
+      <div style="display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0;">
+        <div id="glossCol1"></div>
+        <div id="glossCol2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-left">SkillCorner · Serie A Physical Analysis · Dati P90</div>
+    <div class="footer-right">Atalanta &amp; Torino vs 20 squadre · Correlazione Pearson</div>
+  </div>
+
+</div>
+
+<script>
+const DATA = {"allTeams":["Atalanta","Bologna","Cagliari","Empoli","Fiorentina","Genoa","Hellas Verona","Inter Milan","Juventus","Lazio","Milan","Napoli","Roma","Sampdoria","Sassuolo","Spezia Calcio","Sportiva Salernitana","Torino","Udinese","Venezia"],"metrics_p90":["Distance P90","M/min P90","Running Distance P90","HSR Distance P90","HSR Count P90","Sprint Distance P90","Sprint Count P90","HI Distance P90","HI Count P90","Medium Acceleration Count P90","High Acceleration Count P90","Medium Deceleration Count P90","High Deceleration Count P90"],"teamMeans":{"Atalanta":{"Distance P90":10673.54,"M/min P90":118.6,"Running Distance P90":1665.64,"HSR Distance P90":738.66,"HSR Count P90":66.97,"Sprint Distance P90":265.53,"Sprint Count P90":14.41,"HI Distance P90":1004.18,"HI Count P90":81.38,"Medium Acceleration Count P90":117.75,"High Acceleration Count P90":8.54,"Medium Deceleration Count P90":99.43,"High Deceleration Count P90":18.89},"Bologna":{"Distance P90":10249.66,"M/min P90":113.89,"Running Distance P90":1527.7,"HSR Distance P90":655.08,"HSR Count P90":60.81,"Sprint Distance P90":219.66,"Sprint Count P90":11.79,"HI Distance P90":874.74,"HI Count P90":72.6,"Medium Acceleration Count P90":120.85,"High Acceleration Count P90":8.9,"Medium Deceleration Count P90":98.1,"High Deceleration Count P90":22.47},"Cagliari":{"Distance P90":10037.19,"M/min P90":111.52,"Running Distance P90":1416.87,"HSR Distance P90":643.91,"HSR Count P90":65.91,"Sprint Distance P90":290.69,"Sprint Count P90":15.57,"HI Distance P90":934.61,"HI Count P90":81.49,"Medium Acceleration Count P90":113.79,"High Acceleration Count P90":9.93,"Medium Deceleration Count P90":91.67,"High Deceleration Count P90":23.93},"Empoli":{"Distance P90":10202.55,"M/min P90":113.36,"Running Distance P90":1471.03,"HSR Distance P90":598.86,"HSR Count P90":55.63,"Sprint Distance P90":199.36,"Sprint Count P90":11.08,"HI Distance P90":798.22,"HI Count P90":66.71,"Medium Acceleration Count P90":107.18,"High Acceleration Count P90":6.25,"Medium Deceleration Count P90":88.58,"High Deceleration Count P90":18.13},"Fiorentina":{"Distance P90":10401.59,"M/min P90":115.57,"Running Distance P90":1541.11,"HSR Distance P90":692.45,"HSR Count P90":64.7,"Sprint Distance P90":266.65,"Sprint Count P90":13.9,"HI Distance P90":959.1,"HI Count P90":78.6,"Medium Acceleration Count P90":109.97,"High Acceleration Count P90":7.65,"Medium Deceleration Count P90":90.22,"High Deceleration Count P90":19.73},"Genoa":{"Distance P90":10487.08,"M/min P90":116.52,"Running Distance P90":1582.63,"HSR Distance P90":654.44,"HSR Count P90":60.31,"Sprint Distance P90":195.7,"Sprint Count P90":11.27,"HI Distance P90":850.13,"HI Count P90":71.58,"Medium Acceleration Count P90":115.14,"High Acceleration Count P90":7.06,"Medium Deceleration Count P90":93.3,"High Deceleration Count P90":19.74},"Hellas Verona":{"Distance P90":10425.9,"M/min P90":115.84,"Running Distance P90":1619.29,"HSR Distance P90":768.11,"HSR Count P90":68.11,"Sprint Distance P90":286.05,"Sprint Count P90":14.8,"HI Distance P90":1054.15,"HI Count P90":82.91,"Medium Acceleration Count P90":115.13,"High Acceleration Count P90":8.7,"Medium Deceleration Count P90":97.09,"High Deceleration Count P90":19.15},"Inter Milan":{"Distance P90":10437.8,"M/min P90":115.98,"Running Distance P90":1569.87,"HSR Distance P90":767.49,"HSR Count P90":70.41,"Sprint Distance P90":357.56,"Sprint Count P90":17.13,"HI Distance P90":1125.05,"HI Count P90":87.54,"Medium Acceleration Count P90":112.31,"High Acceleration Count P90":8.96,"Medium Deceleration Count P90":93.39,"High Deceleration Count P90":21.62},"Juventus":{"Distance P90":10120.57,"M/min P90":112.45,"Running Distance P90":1442.57,"HSR Distance P90":593.16,"HSR Count P90":58.31,"Sprint Distance P90":223.37,"Sprint Count P90":11.68,"HI Distance P90":816.54,"HI Count P90":69.98,"Medium Acceleration Count P90":113.37,"High Acceleration Count P90":7.96,"Medium Deceleration Count P90":96.22,"High Deceleration Count P90":18.6},"Lazio":{"Distance P90":10199.13,"M/min P90":113.32,"Running Distance P90":1436.28,"HSR Distance P90":641.93,"HSR Count P90":63.63,"Sprint Distance P90":245.63,"Sprint Count P90":13.76,"HI Distance P90":887.56,"HI Count P90":77.39,"Medium Acceleration Count P90":109.23,"High Acceleration Count P90":7.01,"Medium Deceleration Count P90":91.39,"High Deceleration Count P90":20.06},"Milan":{"Distance P90":10053.72,"M/min P90":111.71,"Running Distance P90":1435.27,"HSR Distance P90":655.36,"HSR Count P90":64.97,"Sprint Distance P90":277.89,"Sprint Count P90":14.33,"HI Distance P90":933.25,"HI Count P90":79.3,"Medium Acceleration Count P90":108.27,"High Acceleration Count P90":7.68,"Medium Deceleration Count P90":89.44,"High Deceleration Count P90":18.26},"Napoli":{"Distance P90":9992.66,"M/min P90":111.03,"Running Distance P90":1448.33,"HSR Distance P90":649.37,"HSR Count P90":60.25,"Sprint Distance P90":228.73,"Sprint Count P90":12.41,"HI Distance P90":878.11,"HI Count P90":72.66,"Medium Acceleration Count P90":108.62,"High Acceleration Count P90":7.17,"Medium Deceleration Count P90":89.96,"High Deceleration Count P90":18.9},"Roma":{"Distance P90":10088.89,"M/min P90":112.1,"Running Distance P90":1435.42,"HSR Distance P90":649.68,"HSR Count P90":64.6,"Sprint Distance P90":271.33,"Sprint Count P90":14.29,"HI Distance P90":921.01,"HI Count P90":78.9,"Medium Acceleration Count P90":111.21,"High Acceleration Count P90":8.85,"Medium Deceleration Count P90":90.3,"High Deceleration Count P90":21.56},"Sampdoria":{"Distance P90":10255.31,"M/min P90":113.95,"Running Distance P90":1512.79,"HSR Distance P90":667.33,"HSR Count P90":62.86,"Sprint Distance P90":240.59,"Sprint Count P90":12.65,"HI Distance P90":907.92,"HI Count P90":75.51,"Medium Acceleration Count P90":112.42,"High Acceleration Count P90":7.32,"Medium Deceleration Count P90":91.57,"High Deceleration Count P90":20.35},"Sassuolo":{"Distance P90":9906.95,"M/min P90":110.08,"Running Distance P90":1367.9,"HSR Distance P90":625.74,"HSR Count P90":62.86,"Sprint Distance P90":247.46,"Sprint Count P90":13.76,"HI Distance P90":873.21,"HI Count P90":76.62,"Medium Acceleration Count P90":112.63,"High Acceleration Count P90":8.98,"Medium Deceleration Count P90":92.25,"High Deceleration Count P90":21.44},"Spezia Calcio":{"Distance P90":10154.37,"M/min P90":112.83,"Running Distance P90":1398.76,"HSR Distance P90":599.12,"HSR Count P90":60.11,"Sprint Distance P90":217.84,"Sprint Count P90":12.35,"HI Distance P90":816.97,"HI Count P90":72.45,"Medium Acceleration Count P90":107.74,"High Acceleration Count P90":7.35,"Medium Deceleration Count P90":88.25,"High Deceleration Count P90":18.42},"Sportiva Salernitana":{"Distance P90":10265.89,"M/min P90":114.07,"Running Distance P90":1387.76,"HSR Distance P90":565.04,"HSR Count P90":53.77,"Sprint Distance P90":204.39,"Sprint Count P90":11.05,"HI Distance P90":769.43,"HI Count P90":64.81,"Medium Acceleration Count P90":107.41,"High Acceleration Count P90":6.79,"Medium Deceleration Count P90":88.56,"High Deceleration Count P90":18.24},"Torino":{"Distance P90":9992.83,"M/min P90":111.03,"Running Distance P90":1450.29,"HSR Distance P90":613.62,"HSR Count P90":59.15,"Sprint Distance P90":250.34,"Sprint Count P90":12.78,"HI Distance P90":863.96,"HI Count P90":71.93,"Medium Acceleration Count P90":110.54,"High Acceleration Count P90":8.53,"Medium Deceleration Count P90":91.59,"High Deceleration Count P90":19.51},"Udinese":{"Distance P90":10106.86,"M/min P90":112.3,"Running Distance P90":1473.4,"HSR Distance P90":634.24,"HSR Count P90":63.51,"Sprint Distance P90":271.63,"Sprint Count P90":14.0,"HI Distance P90":905.86,"HI Count P90":77.51,"Medium Acceleration Count P90":116.67,"High Acceleration Count P90":9.08,"Medium Deceleration Count P90":95.5,"High Deceleration Count P90":20.62},"Venezia":{"Distance P90":10133.43,"M/min P90":112.59,"Running Distance P90":1434.21,"HSR Distance P90":598.17,"HSR Count P90":56.86,"Sprint Distance P90":209.2,"Sprint Count P90":11.34,"HI Distance P90":807.37,"HI Count P90":68.21,"Medium Acceleration Count P90":109.29,"High Acceleration Count P90":6.93,"Medium Deceleration Count P90":91.53,"High Deceleration Count P90":17.41}},"zScores":{"Atalanta":{"Distance P90":2.391,"M/min P90":2.389,"Running Distance P90":2.3,"HSR Distance P90":1.589,"HSR Count P90":1.122,"Sprint Distance P90":0.435,"Sprint Count P90":0.721,"HI Distance P90":1.194,"HI Count P90":1.027,"Medium Acceleration Count P90":1.535,"High Acceleration Count P90":0.566,"Medium Deceleration Count P90":2.137,"High Deceleration Count P90":-0.575},"Torino":{"Distance P90":-1.115,"M/min P90":-1.116,"Running Distance P90":-0.381,"HSR Distance P90":-0.667,"HSR Count P90":-0.714,"Sprint Distance P90":0.047,"Sprint Count P90":-0.267,"HI Distance P90":-0.399,"HI Count P90":-0.596,"Medium Acceleration Count P90":-0.383,"High Acceleration Count P90":0.556,"Medium Deceleration Count P90":-0.253,"High Deceleration Count P90":-0.204}},"leagueAvg":{"Distance P90":10209.3,"M/min P90":113.44,"Running Distance P90":1480.86,"HSR Distance P90":650.59,"HSR Count P90":62.19,"Sprint Distance P90":248.48,"Sprint Count P90":13.22,"HI Distance P90":899.07,"HI Count P90":75.4,"Medium Acceleration Count P90":111.98,"High Acceleration Count P90":7.98,"Medium Deceleration Count P90":92.42,"High Deceleration Count P90":19.85},"corrMetrics":["M/min","Running D","HSR D","HSR Cnt","Sprint D","Sprint Cnt","HI D","HI Cnt","PSV-99","Med Acc","High Acc","Med Dec","High Dec"],"corrMatrix":[[1.0,0.542,0.426,0.311,0.043,0.121,0.33,0.274,-0.188,0.222,-0.099,0.277,-0.022],[0.542,1.0,0.733,0.592,0.062,0.171,0.562,0.504,-0.227,0.772,0.193,0.753,0.344],[0.426,0.733,1.0,0.852,0.356,0.487,0.896,0.793,-0.111,0.697,0.311,0.713,0.418],[0.311,0.592,0.852,1.0,0.64,0.763,0.923,0.984,0.129,0.697,0.46,0.72,0.561],[0.043,0.062,0.356,0.64,1.0,0.872,0.734,0.736,0.588,0.265,0.357,0.27,0.281],[0.121,0.171,0.487,0.763,0.872,1.0,0.768,0.866,0.385,0.36,0.433,0.386,0.36],[0.33,0.562,0.896,0.923,0.734,0.768,1.0,0.926,0.198,0.633,0.395,0.646,0.437],[0.274,0.504,0.793,0.984,0.736,0.866,0.926,1.0,0.207,0.638,0.475,0.663,0.533],[-0.188,-0.227,-0.111,0.129,0.588,0.385,0.198,0.207,1.0,-0.127,0.22,-0.11,0.068],[0.222,0.772,0.697,0.697,0.265,0.36,0.633,0.638,-0.127,1.0,0.369,0.944,0.549],[-0.099,0.193,0.311,0.46,0.357,0.433,0.395,0.475,0.22,0.369,1.0,0.387,0.558],[0.277,0.753,0.713,0.72,0.27,0.386,0.646,0.663,-0.11,0.944,0.387,1.0,0.481],[-0.022,0.344,0.418,0.561,0.281,0.36,0.437,0.533,0.068,0.549,0.558,0.481,1.0]],"ataRank":[1,1,1,3,3,8,4,3,4,2,8,1,14],"torRank":[18,19,10,15,16,9,11,14,15,12,9,10,11],"top1Teams":["Atalanta","Atalanta","Atalanta","Hellas Verona","Inter Milan","Inter Milan","Inter Milan","Inter Milan","Inter Milan","Bologna","Cagliari","Atalanta","Cagliari"]};
+
+const M_LABELS = ['Distance','M/min','Running D','HSR D','HSR Cnt','Sprint D','Sprint Cnt','HI D','HI Cnt','Med Acc','High Acc','Med Dec','High Dec'];
+
+// --- METRIC CARDS ---
+const cardMetrics = [
+  {key:'Distance P90', label:'Distance P90'},
+  {key:'M/min P90', label:'M/min P90'},
+  {key:'HSR Distance P90', label:'HSR Distance P90'},
+  {key:'Sprint Distance P90', label:'Sprint Distance P90'},
+  {key:'HI Distance P90', label:'HI Distance P90'},
+  {key:'HSR Count P90', label:'HSR Count P90'},
+  {key:'Medium Acceleration Count P90', label:'Med. Acc P90'},
+  {key:'Medium Deceleration Count P90', label:'Med. Dec P90'},
+];
+const mc = document.getElementById('metricCards');
+cardMetrics.forEach(({key, label}) => {
+  const ataV = DATA.teamMeans['Atalanta'][key];
+  const torV = DATA.teamMeans['Torino'][key];
+  const avg = DATA.leagueAvg[key];
+  const fmt = v => v >= 100 ? v.toFixed(0) : v.toFixed(2);
+  mc.innerHTML += `<div class="metric-card">
+    <div class="m-label">${label}</div>
+    <div class="m-ata">${fmt(ataV)}</div>
+    <div class="m-tor">${fmt(torV)}</div>
+    <div class="m-league">Ø ${fmt(avg)}</div>
+  </div>`;
+});
+
+// --- RADAR ---
+const ataZ = DATA.metrics_p90.map(m => DATA.zScores['Atalanta'][m]);
+const torZ = DATA.metrics_p90.map(m => DATA.zScores['Torino'][m]);
+new Chart(document.getElementById('radarChart'), {
+  type: 'radar',
+  data: {
+    labels: M_LABELS,
+    datasets: [
+      { label:'Atalanta', data: ataZ, borderColor:'#1A56DB', backgroundColor:'rgba(26,86,219,0.10)', borderWidth:2, pointBackgroundColor:'#1A56DB', pointRadius:3 },
+      { label:'Torino', data: torZ, borderColor:'#C81E1E', backgroundColor:'rgba(200,30,30,0.07)', borderWidth:2, pointBackgroundColor:'#C81E1E', pointRadius:3 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{ r:{ min:-2.5, max:3, ticks:{ stepSize:1, font:{size:10}, color:'#9CA3AF' }, grid:{ color:'rgba(0,0,0,0.06)' }, angleLines:{ color:'rgba(0,0,0,0.06)' }, pointLabels:{ font:{size:12}, color:'#374151' } } }
+  }
+});
+
+// --- RANKING TABLE ---
+const rb = document.getElementById('rankBody');
+const rankClass = r => r <= 5 ? 'r-top' : r <= 12 ? 'r-mid' : 'r-bot';
+DATA.metrics_p90.forEach((m, i) => {
+  const ataR = DATA.ataRank[i], torR = DATA.torRank[i];
+  const ataV = DATA.teamMeans['Atalanta'][m];
+  const torV = DATA.teamMeans['Torino'][m];
+  const avg = DATA.leagueAvg[m];
+  const fmt = v => v >= 100 ? v.toFixed(1) : v.toFixed(2);
+  const tr = document.createElement('tr');
+  if(ataR <= 3) tr.classList.add('row-ata');
+  else if(torR <= 3) tr.classList.add('row-tor');
+  tr.innerHTML = `
+    <td style="font-weight:500;">${m.replace(' P90','')}</td>
+    <td><span class="rbadge ${rankClass(ataR)}">#${ataR}</span></td>
+    <td><span class="rbadge ${rankClass(torR)}">#${torR}</span></td>
+    <td style="font-family:'DM Mono',monospace;font-size:12px;color:#1A56DB;">${fmt(ataV)}</td>
+    <td style="font-family:'DM Mono',monospace;font-size:12px;color:#C81E1E;">${fmt(torV)}</td>
+    <td style="font-family:'DM Mono',monospace;font-size:12px;color:#6B7280;">${fmt(avg)}</td>
+    <td style="font-size:12px;color:#6B7280;">${DATA.top1Teams[i]}</td>
+  `;
+  rb.appendChild(tr);
+});
+
+// --- BAR CHART SELECT ---
+const sel = document.getElementById('metricSel');
+DATA.metrics_p90.forEach(m => { const o=document.createElement('option'); o.value=m; o.textContent=m; sel.appendChild(o); });
+let barsInst = null;
+function updateBars() {
+  const metric = sel.value;
+  const paired = DATA.allTeams.map(t => ({team:t, val:DATA.teamMeans[t][metric]})).sort((a,b)=>b.val-a.val);
+  const labels = paired.map(p=>p.team);
+  const vals = paired.map(p=>p.val);
+  const colors = paired.map(p=> p.team==='Atalanta'?'#1A56DB': p.team==='Torino'?'#C81E1E':'#D1D5DB');
+  if(barsInst) barsInst.destroy();
+  barsInst = new Chart(document.getElementById('barsChart'), {
+    type:'bar',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:colors, borderRadius:3 }] },
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ctx.raw.toFixed(2) } } },
+      scales:{
+        x:{ ticks:{font:{size:11}}, grid:{color:'rgba(0,0,0,0.04)'} },
+        y:{ ticks:{font:{size:11}}, grid:{display:false} }
+      }
+    }
+  });
+}
+updateBars();
+
+// --- HEATMAP ---
+(function drawHeatmap() {
+  const canvas = document.getElementById('heatmapCanvas');
+  const ctx = canvas.getContext('2d');
+  const n = DATA.corrMetrics.length;
+  const margin = 64;
+  const w = canvas.width;
+  const cellSize = (w - margin) / n;
+
+  function corrColor(v) {
+    if(v >= 0) {
+      const t = v;
+      return `rgba(26,86,219,${0.08 + t*0.72})`;
+    } else {
+      const t = -v;
+      return `rgba(200,30,30,${0.08 + t*0.72})`;
+    }
+  }
+
+  ctx.clearRect(0,0,w,w);
+  ctx.fillStyle = '#6B7280';
+  ctx.font = '9px DM Mono, monospace';
+
+  for(let i=0;i<n;i++) {
+    ctx.fillStyle = '#6B7280';
+    ctx.textAlign = 'right';
+    ctx.font = '9px DM Mono, monospace';
+    ctx.fillText(DATA.corrMetrics[i], margin-4, margin + i*cellSize + cellSize/2 + 3);
+    ctx.save();
+    ctx.translate(margin + i*cellSize + cellSize/2, margin-4);
+    ctx.rotate(-Math.PI/4);
+    ctx.textAlign = 'right';
+    ctx.fillText(DATA.corrMetrics[i], 0, 0);
+    ctx.restore();
+  }
+
+  for(let i=0;i<n;i++) {
+    for(let j=0;j<n;j++) {
+      const v = DATA.corrMatrix[i][j];
+      ctx.fillStyle = corrColor(v);
+      ctx.fillRect(margin + j*cellSize+1, margin + i*cellSize+1, cellSize-2, cellSize-2);
+      ctx.fillStyle = Math.abs(v) > 0.6 ? '#fff' : '#374151';
+      ctx.font = '8px DM Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(v.toFixed(2), margin + j*cellSize + cellSize/2, margin + i*cellSize + cellSize/2 + 3);
+    }
+  }
+})();
+
+// --- INSIGHTS ---
+const insights = [
+  { r:'0.98', title:'HI Count ↔ HSR Count', desc:'Quasi ridondanti: frequenza HI praticamente identica a HSR count. Come metrica singola, è sufficiente monitorarne una.', cls:'c-strong' },
+  { r:'0.94', title:'Med. Acc ↔ Med. Dec', desc:'Chi accelera di più frena altrettanto. Proxy diretto di intensità del pressing e mobilità nelle transizioni.', cls:'c-strong' },
+  { r:'0.93', title:'HI Distance ↔ HSR Count', desc:'Volume HI spiegato quasi completamente dalla frequenza degli scatti HSR. Connessione strutturale forte.', cls:'c-strong' },
+  { r:'0.87', title:'Sprint Distance ↔ Sprint Count', desc:'Ovvia ma confermata: chi effettua più sprint li percorre anche in distanza maggiore.', cls:'c-strong' },
+  { r:'0.77', title:'Running D ↔ Med. Acc', desc:'Profilo box-to-box: alto running si associa ad alta frequenza di accelerazioni moderate. Tipico di ala/mezzala intensa.', cls:'c-mid' },
+  { r:'0.73', title:'Running D ↔ HSR D', desc:'Buona continuità tra fasce di velocità: i giocatori veloci nel running lo sono anche nell\'HSR.', cls:'c-mid' },
+  { r:'-0.23', title:'PSV-99 ↔ Running Distance', desc:'Inversione interessante: il profilo "esplosivo puro" (alto PSV-99) tende ad avere running totale più basso del "lavoratore continuo".', cls:'c-neg' },
+  { r:'0.59', title:'PSV-99 ↔ Sprint Distance', desc:'Come atteso, il picco di velocità si correla con la distanza percorsa sopra 25 km/h. Explosiveness = output di sprint.', cls:'c-mid' },
+];
+const ig = document.getElementById('insightGrid');
+insights.forEach(({r,title,desc,cls}) => {
+  ig.innerHTML += `<div class="insight-card">
+    <div class="ic-corr ${cls}">r = ${r}</div>
+    <div class="ic-title">${title}</div>
+    <div class="ic-desc">${desc}</div>
+  </div>`;
+});
+
+// --- GLOSSARIO ---
+const glossItems = [
+  ['M/min','Distanza totale divisa per i minuti giocati. Indicatore dell\'intensità complessiva.'],
+  ['Running Distance','Distanza percorsa tra 15 e 20 km/h.'],
+  ['HSR Distance','Distanza tra 20 e 25 km/h (High Speed Running).'],
+  ['HSR Count','Numero di attività discrete a velocità 20–25 km/h (media mobile su 1s).'],
+  ['Sprint Distance','Distanza percorsa oltre 25 km/h.'],
+  ['Sprint Count','Numero di sprint discreti oltre 25 km/h.'],
+  ['HI Distance','Distanza ad alta intensità (>20 km/h): somma HSR + Sprint Distance.'],
+  ['HI Count','Numero totale di azioni ad alta intensità: somma HSR Count + Sprint Count.'],
+  ['PSV-99','Picco di velocità al 99° percentile. Riflette la velocità massima raggiungibile più volte.'],
+  ['Med. Acceleration Count','Accelerazioni discrete tra 1.5 e 3 m/s² (durata ≥0.7s).'],
+  ['High Acceleration Count','Accelerazioni discrete oltre 3 m/s² (durata ≥0.7s).'],
+  ['Med. Deceleration Count','Decelerazioni discrete tra -1.5 e -3 m/s² (durata ≥0.7s).'],
+  ['High Deceleration Count','Decelerazioni discrete sotto -3 m/s² (durata ≥0.7s).'],
+];
+const half = Math.ceil(glossItems.length / 2);
+const g1 = document.getElementById('glossCol1');
+const g2 = document.getElementById('glossCol2');
+glossItems.forEach(([term, def], i) => {
+  const target = i < half ? g1 : g2;
+  const isLast = (i < half && i === half-1) || (i >= half && i === glossItems.length-1);
+  target.innerHTML += `<div style="padding:12px 16px; border-bottom:${isLast?'none':'1px solid #E5E3DC'};">
+    <div style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:#1A1916;margin-bottom:3px;">${term}</div>
+    <div style="font-size:12px;color:#6B7280;line-height:1.5;">${def}</div>
+  </div>`;
+});
+</script>
+</body>
+</html>
